@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">AirPulse</string>
+    <string name="notification_channel_name">Real-Time Air Quality &amp; Weather</string>
+    <string name="notification_channel_description">Persistent low-latency media notification showing live PM2.5 air quality and weather forecast updates.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_mode">Mode</string>
+    <string name="action_location">Pin</string>
+    <string name="action_stop">Stop</string>
+    <string name="weather_icon_description">Weather condition icon</string>
+</resources>

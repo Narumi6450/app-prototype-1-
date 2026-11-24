@@ -1,0 +1,6 @@
+{
+  "name": "AirPulse",
+  "description": "Real-time PM2.5 air quality and weather forecast notification powered by Open-Meteo Weather & Air Quality APIs and a low-latency Android Foreground Service.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
