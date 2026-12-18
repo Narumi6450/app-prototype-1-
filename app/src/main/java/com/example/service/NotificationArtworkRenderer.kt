@@ -14,7 +14,7 @@ object NotificationArtworkRenderer {
   fun renderWeatherEmojiLargeIcon(
     emoji: String,
     isPaused: Boolean = false,
-    sizePx: Int = 192,
+    sizePx: Int = 320,
   ): Bitmap {
     val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -22,7 +22,7 @@ object NotificationArtworkRenderer {
 
     val paint =
       Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = sizePx * 0.68f
+        textSize = sizePx * 0.90f
         textAlign = Paint.Align.CENTER
         alpha = if (isPaused) 160 else 255
       }
@@ -43,7 +43,7 @@ object NotificationArtworkRenderer {
 
     val paint =
       Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = sizePx * 0.78f
+        textSize = sizePx * 0.90f
         textAlign = Paint.Align.CENTER
       }
     val fm = paint.fontMetrics

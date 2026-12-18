@@ -9,10 +9,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -87,7 +89,6 @@ import com.example.model.NotificationTemplateStyle
 import com.example.model.PollingInterval
 import com.example.model.ServiceTelemetryState
 import com.example.model.ThailandRegion
-import com.example.service.WeatherArtworkRenderer
 import com.example.ui.components.Pm25TrendChart
 import com.example.ui.theme.CyanPulse
 import com.example.ui.theme.EmeraldAir
@@ -396,6 +397,7 @@ private fun MediaNotificationMirrorCard(
   val weatherEmoji = snapshot?.weatherEmoji ?: "⛅"
 
   val isAodMetricStyle = state.notificationStyle == NotificationTemplateStyle.METRIC_STYLE
+  val isMediaStyle = state.notificationStyle == NotificationTemplateStyle.MEDIA_STYLE
   val cardContainerColor = if (isAodMetricStyle) Color(0xFF090D12) else StratosphereSurface
   val cardBorderColor = if (isAodMetricStyle) Color(0xFF232E3E) else StratosphereBorder
 
@@ -511,17 +513,17 @@ private fun MediaNotificationMirrorCard(
           }
           Spacer(modifier = Modifier.width(10.dp))
           Box(
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(76.dp),
             contentAlignment = Alignment.Center,
           ) {
-            Text(text = weatherEmoji, fontSize = 38.sp)
+            Text(text = weatherEmoji, fontSize = 56.sp)
           }
         }
 
         // 2 Equal-Width AOD Metric Tiles (Android Two Metric AOD layout)
         Row(
-          modifier = Modifier.fillMaxWidth().testTag("metric_style_tiles_row"),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max).testTag("metric_style_tiles_row"),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           metrics.forEachIndexed { index, metric ->
             val valueColor =
@@ -534,19 +536,19 @@ private fun MediaNotificationMirrorCard(
                 else -> Color(0xFFF8FAFC)
               }
             Surface(
-              modifier = Modifier.weight(1f),
-              shape = RoundedCornerShape(14.dp),
+              modifier = Modifier.weight(1f).fillMaxHeight(),
+              shape = RoundedCornerShape(16.dp),
               color = Color(0xFF0F141B),
-              border = BorderStroke(1.dp, Color(0xFF2B384A)),
+              border = BorderStroke(1.dp, Color(0xFF334155)),
             ) {
               Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
               ) {
                 Text(
                   text = metric.expandedLabel(),
-                  style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                  color = Color(0xFF94A3B8),
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                  color = Color(0xFFCBD5E1),
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
@@ -554,8 +556,8 @@ private fun MediaNotificationMirrorCard(
                   text = metric.value,
                   fontFamily = SpaceGroteskFamily,
                   fontWeight = FontWeight.Bold,
-                  fontSize = 26.sp,
-                  lineHeight = 30.sp,
+                  fontSize = 34.sp,
+                  lineHeight = 38.sp,
                   color = valueColor,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -568,11 +570,69 @@ private fun MediaNotificationMirrorCard(
         // Forecast Timeline Footer
         Text(
           text = forecastFooter,
-          style = MaterialTheme.typography.bodySmall,
-          color = Color(0xFF94A3B8),
-          maxLines = 1,
+          style = MaterialTheme.typography.bodyMedium,
+          color = Color(0xFFCBD5E1),
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
+      } else if (isMediaStyle) {
+        // Clean MediaStyle Preview: no background artwork image + large prominent weather icon
+        Row(
+          modifier = Modifier.fillMaxWidth().testTag("media_style_preview_row"),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Text(
+              text = if (snapshot != null) "${snapshot.tempCelsius.roundToInt()}°C" else "--°C",
+              fontFamily = SpaceGroteskFamily,
+              fontWeight = FontWeight.Bold,
+              fontSize = 42.sp,
+              lineHeight = 46.sp,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text =
+                if (snapshot != null) {
+                  "${weatherDescription.ifBlank { weatherCondition }} • ความชื้น ${snapshot.humidity}%"
+                } else {
+                  state.errorMessage ?: "พร้อมอัปเดตสภาพอากาศและ PM2.5"
+                },
+              style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text =
+                if (snapshot != null) {
+                  "PM2.5 ${snapshot.pm25.roundToInt()} µg/m³ • ${category.thaiLabel}"
+                } else {
+                  "PM2.5 -- µg/m³"
+                },
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+              color = if (snapshot != null) Color(category.colorArgb) else CyanPulse,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+
+          Spacer(modifier = Modifier.width(12.dp))
+
+          // Large transparent-background weather icon (no background image or card fill)
+          Box(
+            modifier = Modifier.size(92.dp).testTag("media_style_large_icon"),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = weatherEmoji,
+              fontSize = 74.sp,
+            )
+          }
+        }
       } else {
         // Middle Hero Row: Temp (°C) + Weather Condition | Weather Emoji LargeIcon (transparent background)
         Row(
@@ -610,12 +670,12 @@ private fun MediaNotificationMirrorCard(
 
           // LargeIcon Emoji Preview (transparent background, no card fill)
           Box(
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(76.dp),
             contentAlignment = Alignment.Center,
           ) {
             Text(
               text = weatherEmoji,
-              fontSize = 44.sp,
+              fontSize = 56.sp,
             )
           }
         }
@@ -1166,57 +1226,51 @@ private fun OpenMeteoTelemetryBoxes(state: ServiceTelemetryState) {
 
   Column(
     modifier = Modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(10.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     // Weather Icon & Open-Meteo API Source Header Box
     Surface(
       modifier = Modifier.fillMaxWidth().testTag("weather_icon_box"),
-      shape = RoundedCornerShape(20.dp),
+      shape = RoundedCornerShape(22.dp),
       color = StratosphereSurface,
       border = BorderStroke(1.dp, StratosphereBorder),
     ) {
       Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        Surface(
-          shape = RoundedCornerShape(16.dp),
-          color = StratosphereSurfaceHigh,
-          border = BorderStroke(1.dp, StratosphereBorder),
+        Box(
+          modifier = Modifier.size(76.dp),
+          contentAlignment = Alignment.Center,
         ) {
-          Box(
-            modifier = Modifier.size(56.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            Text(
-              text = weatherEmoji,
-              fontSize = 34.sp,
-              modifier = Modifier.testTag("open_meteo_weather_icon"),
-            )
-          }
+          Text(
+            text = weatherEmoji,
+            fontSize = 54.sp,
+            modifier = Modifier.testTag("open_meteo_weather_icon"),
+          )
         }
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(3.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           Text(
             text = weatherDesc,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
           Text(
             text =
               if (snapshot != null) {
-                "${snapshot.locationName} • ${AppTimeZone.formatGmt7(snapshot.updatedAtMillis, "HH:mm:ss")} GMT+7 • ${snapshot.latencyMs}ms"
+                "${snapshot.locationName} • ${AppTimeZone.formatGmt7(snapshot.updatedAtMillis, "HH:mm:ss")} GMT+7"
               } else {
                 state.errorMessage ?: "${state.activePin.label} • GMT+7 • Open-Meteo API"
               },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFCBD5E1),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
         }
@@ -1225,19 +1279,19 @@ private fun OpenMeteoTelemetryBoxes(state: ServiceTelemetryState) {
 
     // Two Equal-Width Telemetry Boxes: กล่องแสดงอุณหภูมิ & กล่องแสดงค่าฝุ่น PM2.5
     Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       // กล่องแสดงอุณหภูมิ (Temperature Box)
       Surface(
-        modifier = Modifier.weight(1f).testTag("temperature_box"),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.weight(1f).fillMaxHeight().testTag("temperature_box"),
+        shape = RoundedCornerShape(22.dp),
         color = StratosphereSurface,
-        border = BorderStroke(1.dp, StratosphereBorder),
+        border = BorderStroke(1.dp, CyanPulse.copy(alpha = 0.35f)),
       ) {
         Column(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-          verticalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1247,28 +1301,28 @@ private fun OpenMeteoTelemetryBoxes(state: ServiceTelemetryState) {
               imageVector = Icons.Rounded.Thermostat,
               contentDescription = "Temperature",
               tint = CyanPulse,
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(22.dp),
             )
             Text(
               text = "อุณหภูมิ",
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+              color = Color(0xFFCBD5E1),
             )
           }
           Text(
             text = tempText,
             fontFamily = SpaceGroteskFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            lineHeight = 34.sp,
-            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 42.sp,
+            lineHeight = 46.sp,
+            color = Color(0xFFF8FAFC),
             maxLines = 1,
           )
           Text(
             text = feelsText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFCBD5E1),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
         }
@@ -1276,14 +1330,14 @@ private fun OpenMeteoTelemetryBoxes(state: ServiceTelemetryState) {
 
       // กล่องแสดงค่าฝุ่น (PM2.5 Dust Box)
       Surface(
-        modifier = Modifier.weight(1f).testTag("pm25_dust_box"),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.weight(1f).fillMaxHeight().testTag("pm25_dust_box"),
+        shape = RoundedCornerShape(22.dp),
         color = StratosphereSurface,
-        border = BorderStroke(1.dp, Color(category.colorArgb).copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, Color(category.colorArgb).copy(alpha = 0.55f)),
       ) {
         Column(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-          verticalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1293,32 +1347,32 @@ private fun OpenMeteoTelemetryBoxes(state: ServiceTelemetryState) {
               imageVector = Icons.Rounded.Air,
               contentDescription = "PM2.5 Dust",
               tint = Color(category.colorArgb),
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(22.dp),
             )
             Text(
               text = "ค่าฝุ่น PM2.5",
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+              color = Color(0xFFCBD5E1),
             )
           }
           Row(
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
           ) {
             Text(
               text = pm25Text,
               fontFamily = SpaceGroteskFamily,
               fontWeight = FontWeight.Bold,
-              fontSize = 30.sp,
-              lineHeight = 34.sp,
+              fontSize = 42.sp,
+              lineHeight = 46.sp,
               color = Color(category.colorArgb),
               maxLines = 1,
             )
             Text(
               text = "µg/m³",
-              style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(bottom = 4.dp),
+              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+              color = Color(0xFFCBD5E1),
+              modifier = Modifier.padding(bottom = 5.dp),
             )
           }
           val pm25FooterText =
@@ -1329,9 +1383,9 @@ private fun OpenMeteoTelemetryBoxes(state: ServiceTelemetryState) {
             }
           Text(
             text = pm25FooterText,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             color = Color(category.colorArgb),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
         }

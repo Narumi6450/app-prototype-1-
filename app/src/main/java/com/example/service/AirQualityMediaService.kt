@@ -19,7 +19,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
-import androidx.media.app.NotificationCompat.MediaStyle
 import com.example.MainActivity
 import com.example.R
 import com.example.data.AirQualityRepository
@@ -344,12 +343,7 @@ class AirQualityMediaService : Service() {
 
   private fun publishNotification() {
     val state = AirQualityStateHolder.state.value
-    if (state.notificationStyle == NotificationTemplateStyle.MEDIA_STYLE) {
-      mediaSession.isActive = true
-      updateMediaSessionMetadataAndState(state)
-    } else {
-      mediaSession.isActive = false
-    }
+    mediaSession.isActive = false
     if (state.isServiceRunning) {
       notificationManager.notify(NOTIFICATION_ID, buildMediaNotification(state))
     }
@@ -530,12 +524,23 @@ class AirQualityMediaService : Service() {
           .build()
       }
       NotificationTemplateStyle.MEDIA_STYLE -> {
+        val mediaHeaderSubText =
+          when {
+            state.isPaused -> "หยุดอัปเดตชั่วคราว • ${state.activePin.label}"
+            snapshot != null -> "${snapshot.locationName} • $timeLabel GMT+7"
+            else -> "${state.activePin.label} • GMT+7"
+          }
+        // Set ONLY customContentView (omit customBigContentView) so Android always shows the full view and cannot collapse it
+        val fullMediaViews =
+          buildMediaStyleFullRemoteViews(
+            state = state,
+            largeIcon = largeIcon,
+          )
         NotificationCompat.Builder(this, CHANNEL_ID)
           .setSmallIcon(smallEmojiIcon)
           .setContentTitle(contentTitle)
           .setContentText(contentText)
-          .setSubText(subText)
-          .setLargeIcon(largeIcon)
+          .setSubText(mediaHeaderSubText)
           .setContentIntent(openAppIntent)
           .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
           .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -543,10 +548,8 @@ class AirQualityMediaService : Service() {
           .setOnlyAlertOnce(true)
           .setSilent(true)
           .setShowWhen(false)
-          .setStyle(
-            MediaStyle()
-              .setMediaSession(mediaSession.sessionToken)
-          )
+          .setCustomContentView(fullMediaViews)
+          .setStyle(NotificationCompat.DecoratedCustomViewStyle())
           .build()
       }
     }
@@ -593,6 +596,49 @@ class AirQualityMediaService : Service() {
       setTextColor(R.id.metric_2_value, metric2Color)
 
       setTextViewText(R.id.metric_expanded_forecast_footer, footerText)
+    }
+  }
+
+  private fun buildMediaStyleFullRemoteViews(
+    state: ServiceTelemetryState,
+    largeIcon: android.graphics.Bitmap,
+  ): RemoteViews {
+    val snapshot = state.snapshot
+    val category = snapshot?.category ?: AqiCategory.SENSITIVE
+    val tempStr = if (snapshot != null) "${snapshot.tempCelsius.roundToInt()}°C" else "--°C"
+    val conditionStr =
+      if (snapshot != null) {
+        "${snapshot.weatherDescription.ifBlank { snapshot.weatherCondition }} • ชื้น ${snapshot.humidity}%"
+      } else {
+        state.errorMessage ?: "กำลังเชื่อมต่อ Open-Meteo..."
+      }
+    val pm25Str =
+      if (snapshot != null) {
+        "PM2.5 ${snapshot.pm25.roundToInt()} µg/m³ • ${category.thaiLabel}"
+      } else {
+        "PM2.5 -- µg/m³"
+      }
+    val footerStr =
+      when {
+        snapshot == null -> "แตะเพื่อเปิดดูรายละเอียดในแอป"
+        state.displayMode == NotificationDisplayMode.FORECAST && snapshot.forecastSlots.isNotEmpty() -> {
+          snapshot.forecastSlots.joinToString(" • ") { slot ->
+            "${slot.emoji} ${slot.timeLabel} ${slot.tempCelsius.roundToInt()}°C (${slot.popPercent}%)"
+          }
+        }
+        else -> category.advice
+      }
+
+    return RemoteViews(packageName, R.layout.notification_media_style_expanded).apply {
+      setTextViewText(R.id.media_expanded_temp, tempStr)
+      setTextViewText(R.id.media_expanded_condition, conditionStr)
+      setTextViewText(R.id.media_expanded_pm25, pm25Str)
+      setTextColor(
+        R.id.media_expanded_pm25,
+        if (snapshot != null) category.colorArgb else 0xFF38BDF8.toInt(),
+      )
+      setImageViewBitmap(R.id.media_expanded_weather_icon, largeIcon)
+      setTextViewText(R.id.media_expanded_footer, footerStr)
     }
   }
 
